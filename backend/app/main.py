@@ -9,6 +9,7 @@ from typing import List, Optional
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 
 try:
     from dotenv import load_dotenv
@@ -25,8 +26,16 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .ai import DEFAULT_GEMINI_MODEL, generate_weekly_narrative, query_local_ai
+from .ai import DEFAULT_GEMINI_MODEL, generate_weekly_narrative, query_local_ai  # noqa: F401
 from .crisis import CrisisSafetyService
 from .db import BehavioralStateManager, create_db_manager
+from .domain import (
+    build_crisis_response as _build_crisis_response,
+    compute_arc_position,
+    get_alternatives,
+    personalize_education_text,
+    rank_interventions_by_effectiveness,
+)
 from .interventions import INTERVENTIONS
 from .models import (
     AlternativeIntervention,
@@ -51,6 +60,9 @@ from .models import (
     UserProfileResponse,
     WeeklyNarrativeResponse,
 )
+from .routers import exercises as exercises_router
+from .routers import history as history_router
+from .routers import journal as journal_router
 
 logger = logging.getLogger(__name__)
 
@@ -422,8 +434,10 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
             user_id = None
             crisis_audit_id = db.log_crisis_event(
                 user_id=user_id,
+                user_id=None,
                 keywords=keywords,
                 detected_state=None,  # Not yet classified
+                detected_state=None,
                 ip_address=None,
             )
 
@@ -484,6 +498,7 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
             "title": "General Check-in",
             "task": "Take a moment to breathe and observe your surroundings.",
             "education": "Checking in helps move from reactive patterns to conscious awareness."
+            "education": "Checking in helps move from reactive patterns to conscious awareness.",
         }
 
     effectiveness_data = None
@@ -493,6 +508,7 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
             state=node,
             sublabel=sublabel
         )
+        effectiveness_data = db.get_intervention_effectiveness(state=node, sublabel=sublabel)
         if effectiveness_data:
             intervention_effectiveness = {
                 key: InterventionStats(**value)
@@ -531,6 +547,7 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
                 most_common_entry=loop_data.get("most_common_entry"),
                 cycle_length_hours=loop_data.get("cycle_length_hours"),
                 where_in_cycle=loop_data.get("where_in_cycle")
+                where_in_cycle=loop_data.get("where_in_cycle"),
             )
     except Exception:
         logger.warning("Failed to fetch loop pattern", exc_info=True)
@@ -597,6 +614,7 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
         education_text = breaker["education"].get(
             education_depth,
             breaker["education"].get("introduce", "")
+            breaker["education"].get("introduce", ""),
         )
     else:
         # Fallback for old-style single-string education
@@ -609,6 +627,13 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
             # Add context about their specific loop pattern
             if education_text:
                 education_text = f"For YOUR {most_common} pattern, {education_text[0].lower()}{education_text[1:]}"
+    education_text = personalize_education_text(
+        education_text=education_text,
+        education_depth=education_depth,
+        personal_loop=personal_loop,
+        intervention_effectiveness=intervention_effectiveness,
+        breaker_title=breaker.get("title"),
+    )
 
         elif education_depth == "reinforce" and personal_loop and personal_loop.most_common_entry:
             most_common = personal_loop.most_common_entry
@@ -712,6 +737,7 @@ async def analyze_behavior(body: AnalysisRequest, request: Request, db: Behavior
         db.increment_intervention_seen_count(breaker["title"])
     except Exception:
         pass  # Non-critical
+        pass
 
     return response_data
 
@@ -724,6 +750,9 @@ async def get_insight(request: Request, db: BehavioralStateManager = Depends(get
     except Exception:
         logger.error("Insight retrieval failed", exc_info=True, extra={"request_id": request_id})
         raise HTTPException(status_code=503, detail="Insight service temporarily unavailable")
+app.include_router(journal_router.router)
+app.include_router(history_router.router)
+app.include_router(exercises_router.router)
 
     weekly_activity = db.get_weekly_activity()
     practice_stats = (
