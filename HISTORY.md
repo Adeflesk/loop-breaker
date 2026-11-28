@@ -1,6 +1,6 @@
 # LoopBreaker Development History
 
-This document tells the story of **LoopBreaker** (`loop-breaker`)—how it evolved from a local Mac/Ollama/Neo4j prototype into a cloud-hosted, passcode-protected behavioral loop-breaking app, as recorded across **144 commits**, **8 pull requests**, and **5 feature/worktree branches** between **February 8, 2026** and **November 14, 2026**.
+This document tells the story of **LoopBreaker** (`loop-breaker`)—how it evolved from a local Mac/Ollama/Neo4j prototype into a cloud-hosted, passcode-protected behavioral loop-breaking app, as recorded across **160+ commits**, **8 pull requests**, and **5 feature/worktree branches** between **February 8, 2026** and **November 28, 2026**.
 
 > Every milestone, bug, pivot, and crisis below is traced directly to verified git commits and pull requests on `master` and its branches.
 
@@ -17,6 +17,7 @@ This document tells the story of **LoopBreaker** (`loop-breaker`)—how it evolv
 | **Nov 2, 2026** | Post-summer audit: data reset fix, daily-check correlation, Restlessness zones | `feat/phase6-frontend-remaining` (PR #5) |
 | **Nov 6 – Nov 12, 2026** | Phase 7 Daily Practice & Values; Phase 8 Environment Audit & Narrative Export | `feat/phase7-daily-practice` (PR #6), `feat/phase8-advanced-intelligence` (PR #7) |
 | **Nov 11 – Nov 14, 2026** | Low-RAM Pi 3 pivot, Gemini API + SQLite, Cloud Run + AuraDB production fixes | `feat/phase8-advanced-intelligence` (PR #8), `master` (`e652e55`..`2a80697`) |
+| **Nov 18 – Nov 28, 2026** | 4-tab UX consolidation, Rewire Alignment, PWA cache fix & structural refactor | `master` (`31c6553`..`fa6cb6a`) |
 
 ---
 
@@ -123,8 +124,36 @@ Once deployed and added to a phone home screen, real usage immediately exposed t
 
 ---
 
-## Repository Snapshot (as of `2a80697`)
+## Act VII: Rewire Alignment, The PWA Cache Crisis & Structural Refactor (Nov 18 – Nov 28, 2026)
 
-- **Total commits on `master`**: 144 (`fea3a35` → `2a80697`)
+With LoopBreaker running in production on Cloud Run and AuraDB, focus shifted from adding new phases to **product coherence, scientific accuracy, and architectural maintainability**:
+
+1. **UX Consolidation, Effectiveness & Security Hardening (Nov 18)**:
+   - Consolidated the 5-tab navigation bar into **4 focused tabs** (`Journal`, `History`, `Exercises`, `Learn`) by combining the Journey Dashboard and chronological `My Journal` under `HistoryHubScreen` (`31c6553`).
+   - Added `InterruptionSuccessCard` (`7558aa9`) to surface interruption success rates and top-performing interventions on the History Dashboard.
+   - Added 60-second sliding-window brute-force rate limiting on `/auth/verify` and audited write-path cache invalidation across `ApiClient` (`4f84409`).
+   - Made `/analyze` truly adaptive (`9b3e555`) via `rank_interventions_by_effectiveness()`, promoting the user's highest-performing interventions once 3+ outcomes are recorded.
+
+2. **LoopBreaker 2.0 — Rewire Alignment & Ireland Crisis Support (Nov 19)**:
+   - Created the end-user manual `USER_GUIDE.md` (`598b8dc`).
+   - Replaced the binary `Sympathetic Activation / Parasympathetic Recovery` label with state-aware activation cues, reframed AI observations as **Reflection Hypotheses (Not a Diagnosis)**, separated **Behavioural shifts** (*I took action despite discomfort*, *I interrupted the automatic pattern*) from **Emotional relief** (*I feel better*), and organized the 7 `Rewire Library` cards under three stages (*01 — Ditch the Negative*, *02 — Shift Your Narrative*, *03 — Boost the Positive*) (`962e2b0`).
+   - Added 24/7 Ireland crisis support (**112 / 999**, **Samaritans Ireland `116 123`**, **Text About It `50808`**) alongside US/international hotlines (`7c834b7`).
+
+3. **Two Deployment Crises: GitHub Actions `secrets` & The Stale PWA Service Worker (Nov 19 – Nov 20)**:
+   - *CI Workflow Failure (`0e97aa2`)*: `.github/workflows/deploy-cloud-run.yml` failed before executing any steps because `if: ${{ secrets.GCP_SA_KEY != '' }}` was placed at the job level; moving `GCP_SA_KEY` into job `env:` with step-level `if:` conditions restored green runs.
+   - *The Phone PWA Cache Crisis (`9351111`)*: Even after new revisions deployed to Cloud Run, the phone's Home Screen PWA kept serving the old 5-tab UI from Flutter Web's offline Service Worker cache (`flutter_service_worker.js`). Resolved by building with `--pwa-strategy=none`, adding an automatic Service Worker unregister + `CacheStorage` purge script in `frontend/web/index.html`, and serving `Cache-Control: no-cache, no-store, must-revalidate` on static web entrypoints.
+
+4. **Structural Backend & Frontend Refactor (Nov 20 – Nov 28)**:
+   - Untracked committed logs, Playwright captures, session facets, and `.superpowers/` artifacts (`6a127f2`, `ff6c1eb`).
+   - Added the 32-method `@runtime_checkable` `Repository` protocol (`backend/app/repository.py`) and signature parity tests (`backend/tests/test_repository_parity.py`) verifying Neo4j and SQLite never drift, while removing ambiguous crisis keywords (`"cutting"`, `"od"`) and stopping raw IP logging (`ff6c1eb`).
+   - Extracted pure domain logic into `backend/app/domain.py` and split 20 routes out of `backend/app/main.py` into `backend/app/routers/{journal,history,exercises}.py`, shrinking `main.py` from 1,215 lines to 532 lines (`095b284`, `1cacdb8`).
+   - Modularized `journal_screen.dart` (1,201 → 681 lines) and `history_screen.dart` (876 → 614 lines) by extracting `AiInsightCard`, `journal_dialogs.dart`, `history_dashboard_cards.dart`, and centralizing `SharedPreferences` in `PreferencesService` (`aa5e976`, `51bbe10`), pruned merged feature branches, and updated `README.md` (`fa6cb6a`).
+
+---
+
+## Repository Snapshot (as of `fa6cb6a`)
+
+- **Total commits on `master`**: 160+ (`fea3a35` → `fa6cb6a`)
 - **Pull requests**: #1 (closed/superseded by merge `a011754`), #2–#8 (merged)
-- **Active branches**: `master` (clean at `2a80697`), plus unpruned feature branches `origin/feat/phase7-daily-practice` (`b910812`) and `feat/phase8-advanced-intelligence`
+- **Active branches**: `master` (all feature branches merged and pruned)
+- **Automated test suite**: **368 backend tests** (`pytest`) + **250 frontend tests** (`flutter test`)
