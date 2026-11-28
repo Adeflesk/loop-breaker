@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../services/api_client.dart';
 import '../widgets/expandable_history_entry.dart';
+import '../widgets/history_dashboard_cards.dart';
 import '../widgets/interruption_success_card.dart';
 import '../widgets/loop_path_chart.dart';
 import '../widgets/weekly_scorecard.dart';
@@ -209,18 +210,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                 child: Row(
                   children: [
-                    _buildStatCard('Entries', totalEntries.toString(), const Color(0xFF5B9B96)),
-                    const SizedBox(width: 12),
-                    _buildStatCard(
-                      'Loops Broken',
-                      loopsBroken.toString(),
-                      const Color(0xFFD89E6F),
+                    HistoryStatCard(
+                      label: 'Entries',
+                      value: totalEntries.toString(),
+                      color: const Color(0xFF5B9B96),
                     ),
                     const SizedBox(width: 12),
-                    _buildStatCard(
-                      'Avg Focus',
-                      '${(avgConfidence * 100).toStringAsFixed(0)}%',
-                      const Color(0xFF8B7355),
+                    HistoryStatCard(
+                      label: 'Loops Broken',
+                      value: loopsBroken.toString(),
+                      color: const Color(0xFFD89E6F),
+                    ),
+                    const SizedBox(width: 12),
+                    HistoryStatCard(
+                      label: 'Avg Focus',
+                      value: '${(avgConfidence * 100).toStringAsFixed(0)}%',
+                      color: const Color(0xFF8B7355),
                     ),
                   ],
                 ),
@@ -238,9 +243,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   final daysPracticed =
                       (snapshot.data!['days_practiced_this_week'] as num?)?.toInt() ?? 0;
                   if (weeklyActivity.isEmpty) return const SizedBox.shrink();
-                  return _buildWeeklyScorecard(
-                    weeklyActivity,
-                    streak,
+                  return HistoryWeeklyActivityCard(
+                    weeklyActivity: weeklyActivity,
+                    streak: streak,
                     daysPracticedThisWeek: daysPracticed,
                   );
                 },
@@ -345,8 +350,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   if (!snapshot.hasData || snapshot.data!.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  return _buildTrendChart(
-                    snapshot.data!.map((key, value) =>
+                  return HistoryEmotionalCompositionChart(
+                    data: snapshot.data!.map((key, value) =>
                         MapEntry(key, (value as num).toDouble())),
                   );
                 },
@@ -540,273 +545,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final prevMonday = monday.subtract(const Duration(days: 7));
     final weekStart = _formatDate(DateTime(prevMonday.year, prevMonday.month, prevMonday.day));
     return ApiClient.getWeeklySummary(weekStart);
-  }
-
-  Widget _buildStatCard(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withValues(alpha: 0.15),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWeeklyScorecard(
-    List<dynamic> weeklyActivity,
-    int streak, {
-    int daysPracticedThisWeek = 0,
-  }) {
-    const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    final todayIndex = DateTime.now().weekday - 1; // 0=Mon, 6=Sun
-    final activeDays = weeklyActivity.where((v) => v == true).length;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This Week',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey[800],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(7, (i) {
-                final isActive = i < weeklyActivity.length &&
-                    weeklyActivity[i] == true;
-                final isFuture = i > todayIndex;
-
-                Color dotColor;
-                String dotLabel;
-                Color dotLabelColor;
-
-                if (isActive) {
-                  dotColor = const Color(0xFF5B9B96);
-                  dotLabel = '✓';
-                  dotLabelColor = Colors.white;
-                } else if (isFuture) {
-                  dotColor = Colors.grey.shade100;
-                  dotLabel = '·';
-                  dotLabelColor = Colors.grey.shade400;
-                } else {
-                  dotColor = Colors.grey.shade200;
-                  dotLabel = '–';
-                  dotLabelColor = Colors.grey.shade500;
-                }
-
-                return Column(
-                  children: [
-                    Text(
-                      dayLabels[i],
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey[500],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        dotLabel,
-                        style: TextStyle(
-                          color: dotLabelColor,
-                          fontSize: 14,
-                          fontWeight:
-                              isActive ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '$activeDays/7 days active  •  🔥 $streak-day streak',
-              style: TextStyle(fontSize: 13, color: Colors.grey[700]),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Days practiced this week: $daysPracticedThisWeek/7',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF5B9B96),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTrendChart(Map<String, double> data) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 200,
-              child: PieChart(
-                PieChartData(
-                  sectionsSpace: 3,
-                  centerSpaceRadius: 45,
-                  sections: data.entries.map((entry) {
-                    return PieChartSectionData(
-                      color: _getColorForState(entry.key),
-                      value: entry.value,
-                      title: '${entry.value.toInt()}',
-                      radius: 60,
-                      titleStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            blurRadius: 2,
-                            color: Colors.black26,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              children: data.entries.map((entry) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: _getColorForState(entry.key),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      entry.key,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey[700],
-                      ),
-                    ),
-                  ],
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _getColorForState(String state) {
-    switch (state) {
-      case 'Stress':
-        return const Color(0xFFC16B4B);  // Warm terracotta red
-      case 'Anxiety':
-        return const Color(0xFFD89E6F);  // Clay orange
-      case 'Procrastination':
-        return const Color(0xFF8B7355);  // Warm brown
-      case 'Shame':
-        return const Color(0xFF5B9B96);  // Sage teal
-      default:
-        return const Color(0xFF6B9A92);  // Muted teal
-    }
   }
 
   Future<void> _resetData(BuildContext context) async {

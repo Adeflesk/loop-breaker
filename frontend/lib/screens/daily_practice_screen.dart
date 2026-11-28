@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_client.dart';
+import '../services/preferences_service.dart';
 import '../widgets/breathing_circle.dart';
 import '../widgets/identity_profile_sheet.dart';
 
@@ -13,8 +13,6 @@ class DailyPracticeScreen extends StatefulWidget {
 }
 
 class _DailyPracticeScreenState extends State<DailyPracticeScreen> {
-  static const String _reminderPrefKey = 'daily_practice_reminder_time';
-
   final TextEditingController _intentionController = TextEditingController();
   final TextEditingController _gratitudeController = TextEditingController();
 
@@ -52,18 +50,19 @@ class _DailyPracticeScreenState extends State<DailyPracticeScreen> {
   }
 
   Future<void> _loadReminderTime() async {
-    final prefs = await SharedPreferences.getInstance();
+    final reminder = await PreferencesService.getReminderTime();
+    final values = await PreferencesService.getUserValues();
+    final statement = await PreferencesService.getIdentityStatement();
     if (!mounted) return;
     setState(() {
-      _reminderTime = prefs.getString(_reminderPrefKey);
-      _userValues = prefs.getStringList('user_values') ?? [];
-      _identityStatement = prefs.getString('identity_statement') ?? '';
+      _reminderTime = reminder;
+      _userValues = values;
+      _identityStatement = statement;
     });
   }
 
   Future<void> _saveReminderTime(String time) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_reminderPrefKey, time);
+    await PreferencesService.saveReminderTime(time);
     if (!mounted) return;
     setState(() {
       _reminderTime = time;

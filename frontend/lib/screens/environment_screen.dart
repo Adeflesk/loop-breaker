@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_client.dart';
+import '../services/preferences_service.dart';
 
 class EnvironmentScreen extends StatefulWidget {
   final String? initialLoop;
@@ -52,10 +52,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
   }
 
   Future<void> _loadSavedAudit() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedLoop = prefs.getString('env_audit_target_loop');
-    final savedItems = prefs.getStringList('env_audit_checked_items');
-    final savedCustom = prefs.getString('env_audit_custom_step');
+    final saved = await PreferencesService.getSavedEnvironmentAudit();
+    final savedLoop = saved['target_loop'] as String?;
+    final savedItems = saved['checked_items'] as List<String>?;
+    final savedCustom = saved['custom_step'] as String?;
 
     if (mounted) {
       setState(() {
@@ -80,10 +80,11 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     final customStep = _customController.text.trim();
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('env_audit_target_loop', _selectedLoop);
-      await prefs.setStringList('env_audit_checked_items', items);
-      await prefs.setString('env_audit_custom_step', customStep);
+      await PreferencesService.saveEnvironmentAuditLocal(
+        targetLoop: _selectedLoop,
+        checkedItems: items,
+        customStep: customStep,
+      );
 
       await ApiClient.saveEnvironmentAudit({
         'target_loop': _selectedLoop,

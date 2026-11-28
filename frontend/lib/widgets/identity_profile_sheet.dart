@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/api_client.dart';
+import '../services/preferences_service.dart';
 
 class IdentityProfileSheet extends StatefulWidget {
   final List<String> initialValues;
@@ -86,9 +86,10 @@ class _IdentityProfileSheetState extends State<IdentityProfileSheet> {
     final statement = _statementController.text.trim();
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList('user_values', values);
-      await prefs.setString('identity_statement', statement);
+      await PreferencesService.saveUserProfileLocal(
+        values: values,
+        identityStatement: statement,
+      );
 
       await ApiClient.saveUserProfile({
         'values': values,
